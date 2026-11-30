@@ -39,24 +39,30 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           python - <<'PY'
-          import os, requests, sys
+          import os, sys, json
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+          from urllib.error import HTTPError, URLError
+
           key = os.environ.get("PIXABAY_API_KEY", "").strip()
           if not key:
-              print("ERROR: GitHub secret PIXABAY_API_KEY is missing or empty.")
+              print("ERROR: PIXABAY_API_KEY is empty. Add it in GitHub Settings > Secrets and variables > Actions.")
               sys.exit(1)
+
+          url = "https://pixabay.com/api/videos/?" + urlencode({
+              "key": key, "q": "nature", "per_page": 3
+          })
           try:
-              response = requests.get(
-                  "https://pixabay.com/api/videos/",
-                  params={"key": key, "q": "nature", "per_page": 3},
-                  timeout=30,
-              )
-              if response.status_code != 200:
-                  print(f"ERROR: Pixabay rejected the API key (HTTP {response.status_code}).")
-                  print("Pixabay response:", response.text[:500])
-                  sys.exit(1)
-              print("Pixabay API key is valid; video search is accessible.")
-          except requests.RequestException as exc:
-              print("ERROR: Could not reach Pixabay:", str(exc))
+              with urlopen(url, timeout=30) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+                  print("Pixabay API key accepted; video search is accessible.")
+                  print("Test results:", data.get("total", 0))
+          except HTTPError as exc:
+              print(f"ERROR: Pixabay rejected the key or request (HTTP {exc.code}).")
+              print(exc.read(500).decode("utf-8", errors="replace"))
+              sys.exit(1)
+          except (URLError, TimeoutError, ValueError) as exc:
+              print("ERROR: Pixabay test request failed:", str(exc))
               sys.exit(1)
           PY
 
