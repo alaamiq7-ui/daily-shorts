@@ -2,7 +2,22 @@ name: daily-short
 on:
   schedule:
     - cron: "0 12 * * *"   # every day 12:00 UTC
-  workflow_dispatch: {}     # lets you run it by hand to test
+  workflow_dispatch:
+    inputs:
+      publish_to_youtube:
+        description: "Upload the generated Short to YouTube (only after reviewing it)"
+        required: false
+        type: boolean
+        default: false
+      privacy_status:
+        description: "YouTube visibility if upload is enabled"
+        required: true
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
+        default: private
 
 jobs:
   make-short:
@@ -28,11 +43,11 @@ jobs:
           pip install -r requirements.txt
           cp config.example.toml config.toml
           sed -i 's|^llm_provider.*|llm_provider = "openai"|' config.toml
-          sed -i "s|^openai_api_key.*|openai_api_key = \"${OPENROUTER_API_KEY}\"|" config.toml
+          sed -i "s|^openai_api_key.*|openai_api_key = \"\${OPENROUTER_API_KEY}\"|" config.toml
           sed -i 's|^openai_base_url.*|openai_base_url = "https://openrouter.ai/api/v1"|' config.toml
           sed -i 's|^openai_model_name.*|openai_model_name = "openrouter/free"|' config.toml
           sed -i 's|^video_source.*|video_source = "pixabay"|' config.toml
-          sed -i "s|^pixabay_api_keys.*|pixabay_api_keys = [\"${PIXABAY_API_KEY}\"]|" config.toml
+          sed -i "s|^pixabay_api_keys.*|pixabay_api_keys = [\"\${PIXABAY_API_KEY}\"]|" config.toml
           sed -i 's|^subtitle_provider.*|subtitle_provider = "edge"|' config.toml
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -54,6 +69,22 @@ jobs:
         with:
           name: short-${{ github.run_number }}
           path: output/
+
+      # Upload is deliberately manual and disabled for scheduled runs.
+      # The generated video must be reviewed before enabling this input.
+      - name: Install YouTube upload dependencies
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_to_youtube }}
+        run: pip install google-api-python-client google-auth google-auth-httplib2 google-auth-oauthlib
+
+      - name: Upload reviewed Short to YouTube
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_to_youtube }}
+        run: python scripts/upload_youtube.py
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ inputs.privacy_status }}
+
       - name: Server log (if something failed)
         if: failure()
         run: tail -n 100 mpt.log
