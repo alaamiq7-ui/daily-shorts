@@ -73,6 +73,17 @@ jobs:
           cd MoneyPrinterTurbo
           pip install -r requirements.txt
           cp config.example.toml config.toml
+          # Add a safe diagnostic for Pixabay HTTP errors (never print the API key).
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("app/services/material.py")
+          s = p.read_text()
+          old = 'f"status={status_code}, content_type={content_type or \'unknown\'}"'
+          new = 'f"status={status_code}, content_type={content_type or \'unknown\'}, body={str(getattr(r, \'text\', \'\'))[:300].replace(api_key, \'[REDACTED]\')}"'
+          if old not in s:
+              raise SystemExit("Could not apply Pixabay diagnostic patch safely")
+          p.write_text(s.replace(old, new, 1))
+          PY
           sed -i 's|^llm_provider.*|llm_provider = "openai"|' config.toml
           sed -i "s|^openai_api_key.*|openai_api_key = \"\${OPENROUTER_API_KEY}\"|" config.toml
           sed -i 's|^openai_base_url.*|openai_base_url = "https://openrouter.ai/api/v1"|' config.toml
