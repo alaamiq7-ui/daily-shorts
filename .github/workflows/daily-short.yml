@@ -15,8 +15,6 @@ on:
         type: choice
         options:
           - private
-          - unlisted
-          - public
         default: private
 
 jobs:
