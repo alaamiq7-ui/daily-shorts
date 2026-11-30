@@ -34,6 +34,32 @@ jobs:
           # allow ImageMagick to read text files (subtitle rendering)
           sudo sed -i 's/rights="none" pattern="@\*"/rights="read|write" pattern="@*"/' /etc/ImageMagick-6/policy.xml || true
 
+      - name: Validate Pixabay API key
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, requests, sys
+          key = os.environ.get("PIXABAY_API_KEY", "").strip()
+          if not key:
+              print("ERROR: GitHub secret PIXABAY_API_KEY is missing or empty.")
+              sys.exit(1)
+          try:
+              response = requests.get(
+                  "https://pixabay.com/api/videos/",
+                  params={"key": key, "q": "nature", "per_page": 3},
+                  timeout=30,
+              )
+              if response.status_code != 200:
+                  print(f"ERROR: Pixabay rejected the API key (HTTP {response.status_code}).")
+                  print("Pixabay response:", response.text[:500])
+                  sys.exit(1)
+              print("Pixabay API key is valid; video search is accessible.")
+          except requests.RequestException as exc:
+              print("ERROR: Could not reach Pixabay:", str(exc))
+              sys.exit(1)
+          PY
+
       - name: Get MoneyPrinterTurbo
         run: |
           git clone --depth 1 https://github.com/harry0703/MoneyPrinterTurbo.git
