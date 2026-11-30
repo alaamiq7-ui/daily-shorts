@@ -51,6 +51,7 @@ def make_video(idea):
         "video_subject": idea["subject"],
         "video_script": idea["script"],
         "video_terms": idea.get("terms") or None,
+        "video_source": os.environ.get("VIDEO_SOURCE", "pixabay"),
         "video_language": LANG,
         "voice_name": VOICE,
         "video_aspect": "9:16",
