@@ -89,7 +89,24 @@ jobs:
           sed -i 's|^openai_base_url.*|openai_base_url = "https://openrouter.ai/api/v1"|' config.toml
           sed -i 's|^openai_model_name.*|openai_model_name = "openrouter/free"|' config.toml
           sed -i 's|^video_source.*|video_source = "pixabay"|' config.toml
-          sed -i "s|^pixabay_api_keys.*|pixabay_api_keys = [\"\${PIXABAY_API_KEY}\"]|" config.toml
+          python - <<'PY'
+          import json, os, re, tomllib
+          from pathlib import Path
+          path = Path("config.toml")
+          text = path.read_text()
+          key = os.environ.get("PIXABAY_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("PIXABAY_API_KEY is empty")
+          text, count = re.subn(r"(?m)^pixabay_api_keys\\s*=.*$", "pixabay_api_keys = [" + json.dumps(key) + "]", text, count=1)
+          if count != 1:
+              raise SystemExit("Could not set pixabay_api_keys in config.toml")
+          path.write_text(text)
+          config = tomllib.loads(path.read_text())
+          keys = config.get("pixabay_api_keys", [])
+          if not isinstance(keys, list) or not keys or keys[0] != key:
+              raise SystemExit("Pixabay key was not saved correctly in MoneyPrinterTurbo config")
+          print("MoneyPrinterTurbo Pixabay config verified (key hidden).")
+          PY
           sed -i 's|^subtitle_provider.*|subtitle_provider = "edge"|' config.toml
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
