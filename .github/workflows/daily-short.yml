@@ -41,7 +41,7 @@ jobs:
           python - <<'PY'
           import os, sys, json
           from urllib.parse import urlencode
-          from urllib.request import urlopen
+          from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
           key = os.environ.get("PIXABAY_API_KEY", "").strip()
@@ -53,7 +53,8 @@ jobs:
               "key": key, "q": "nature", "per_page": 3
           })
           try:
-              with urlopen(url, timeout=30) as response:
+              request = Request(url, headers={"User-Agent": "daily-shorts-github-actions/1.0"})
+              with urlopen(request, timeout=30) as response:
                   data = json.loads(response.read().decode("utf-8"))
                   print("Pixabay API key accepted; video search is accessible.")
                   print("Test results:", data.get("total", 0))
