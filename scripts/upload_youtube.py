@@ -25,8 +25,8 @@ def required_env(name: str) -> str:
 
 def main() -> None:
     privacy = os.environ.get("YOUTUBE_PRIVACY_STATUS", "private")
-    if privacy not in {"private", "unlisted", "public"}:
-        raise SystemExit("YOUTUBE_PRIVACY_STATUS must be private, unlisted, or public")
+    if privacy != "private":
+        raise SystemExit("Automated uploads are restricted to private visibility for review")
 
     if not os.path.isfile(VIDEO_PATH) or not os.path.isfile(META_PATH):
         raise SystemExit("Generated video or metadata file is missing")
