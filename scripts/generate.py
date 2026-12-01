@@ -7,7 +7,7 @@ OR_KEY = os.environ["OPENROUTER_API_KEY"]
 MPT = os.environ.get("MPT_URL", "http://127.0.0.1:8080")
 LANG = os.environ.get("VIDEO_LANGUAGE", "ar-SA")
 # Check the exact voice name in MoneyPrinterTurbo's WebUI, then set it here.
-VOICE = os.environ.get("VOICE_NAME", "ar-SA-HamedNeural-Male")
+VOICE = os.environ.get("VOICE_NAME", "ar-SA-HamedNeural")
 GENRES = ["comedy", "sadness", "betrayal", "hope", "friendship", "mystery", "motivation", "love"]
 OUT = os.environ.get("OUT_DIR", "output")
 os.makedirs(OUT, exist_ok=True)
