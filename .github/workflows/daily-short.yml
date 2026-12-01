@@ -125,7 +125,20 @@ jobs:
         run: |
           cd MoneyPrinterTurbo
           nohup python main.py > ../mpt.log 2>&1 &
-          for i in $(seq 1 30); do curl -s http://127.0.0.1:8080/docs > /dev/null && break; sleep 3; done
+          ready=0
+          for i in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:8080/docs > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "MoneyPrinterTurbo API did not become ready on port 8080."
+            tail -n 120 ../mpt.log || true
+            exit 1
+          fi
+          echo "MoneyPrinterTurbo API is ready."
 
       - name: Generate the short
         run: python scripts/generate.py
