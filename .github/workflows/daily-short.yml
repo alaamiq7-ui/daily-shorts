@@ -97,7 +97,7 @@ jobs:
           key = os.environ.get("PIXABAY_API_KEY", "").strip()
           if not key:
               raise SystemExit("PIXABAY_API_KEY is empty")
-          text, count = re.subn(r"(?m)^pixabay_api_keys\\s*=.*$", "pixabay_api_keys = [" + json.dumps(key) + "]", text, count=1)
+          text, count = re.subn(r"(?m)^pixabay_api_keys\s*=.*$", "pixabay_api_keys = [" + json.dumps(key) + "]", text, count=1)
           if count != 1:
               raise SystemExit("Could not set pixabay_api_keys in config.toml")
           path.write_text(text)
