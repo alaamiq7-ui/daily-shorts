@@ -2,6 +2,7 @@
 render a 9:16 video, download it, and save title/description next to it."""
 import json, os, re, sys, time
 import requests
+from urllib.parse import urljoin
 
 OR_KEY = os.environ["OPENROUTER_API_KEY"]
 MPT = os.environ.get("MPT_URL", "http://127.0.0.1:8080")
@@ -76,8 +77,13 @@ if __name__ == "__main__":
     idea = get_idea()
     print("idea:", idea)
     url = make_video(idea)
-    data = requests.get(url, timeout=300)
+    # MoneyPrinterTurbo normally returns a relative /tasks/... URL when no
+    # public endpoint is configured. Resolve it against the local API base.
+    video_url = urljoin(MPT.rstrip("/") + "/", url)
+    data = requests.get(video_url, timeout=300)
     data.raise_for_status()
+    if not data.content:
+        raise SystemExit("MoneyPrinterTurbo returned an empty video file")
     with open(f"{OUT}/short.mp4", "wb") as f:
         f.write(data.content)
     with open(f"{OUT}/meta.json", "w", encoding="utf-8") as f:
