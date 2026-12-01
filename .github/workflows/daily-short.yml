@@ -168,4 +168,4 @@ jobs:
 
       - name: Server log (if something failed)
         if: failure()
-        run: tail -n 100 mpt.log
+        run: tail -n 100 mpt.log || true
