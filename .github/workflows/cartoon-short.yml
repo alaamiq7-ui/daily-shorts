@@ -1,0 +1,33 @@
+name: cartoon-short
+on:
+  workflow_dispatch:
+  # Manual test only at first. Add a schedule only after the first successful run is reviewed.
+
+jobs:
+  generate-cartoon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          pip install requests edge-tts
+      - name: Generate cartoon Short
+        run: python scripts/generate_cartoon.py
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - name: Upload cartoon video and storyboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-short-${{ github.run_number }}
+          path: output/cartoon/
+          if-no-files-found: warn
